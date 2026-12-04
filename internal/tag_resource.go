@@ -76,7 +76,12 @@ func (r *tagResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	}
 
 	// Read API call logic
-	resp.Diagnostics.Append(r.client.read(ctx, &data)...)
+	diags := r.client.read(ctx, &data)
+	if isNotFound(diags) {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -116,7 +121,11 @@ func (r *tagResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	}
 
 	// Delete API call logic
-	resp.Diagnostics.Append(r.client.delete(ctx, &data)...)
+	diags := r.client.delete(ctx, &data)
+	if isNotFound(diags) {
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}

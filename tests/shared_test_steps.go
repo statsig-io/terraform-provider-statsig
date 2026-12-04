@@ -22,8 +22,14 @@ func RefreshNoopPlanCheck() resource.TestStep {
 
 func DebugResourceCheckFunc(name string, localName string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs := s.RootModule().Resources[name]
-		o := s.RootModule().Outputs[localName]
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
+		o, err := checkStateOutput(s, localName)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 		fmt.Printf("local: %+v\n", local)
 		fmt.Printf("output: %+v\n", o)

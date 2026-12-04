@@ -2,8 +2,8 @@ HOSTNAME=registry.terraform.io
 NAMESPACE=statsig-io
 NAME=statsig
 BINARY=terraform-provider-${NAME}
-OS_ARCH=darwin_arm64
-VERSION=`cat statsig/version`
+OS_ARCH ?= $(shell go env GOOS)_$(shell go env GOARCH)
+VERSION ?= 0.0.1
 
 default: install
 
@@ -35,7 +35,7 @@ setup-test-projects:
 	cd tests/setup && go install && go run main.go && cd ../..
 
 testacc: install
-	TF_ACC=1 TIER=$(TIER) go test ./tests -v ./... -timeout 120m
+	TF_ACC=1 TIER=$(TIER) go test -v -timeout 120m ./tests
 
 sweep:
 	@echo "WARNING: This will destroy infrastructure. Use only in development accounts."

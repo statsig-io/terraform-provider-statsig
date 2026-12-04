@@ -116,7 +116,7 @@ type OwnerAPIModel struct {
 }
 
 func OwnerToAPIModel(ctx context.Context, owner OwnerValue) *OwnerAPIModel {
-	if owner.IsNull() {
+	if owner.IsNull() || owner.IsUnknown() {
 		return nil
 	}
 	return &OwnerAPIModel{

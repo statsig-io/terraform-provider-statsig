@@ -1,5 +1,10 @@
+# suffix keeps names unique per run in the shared Console project.
+variable "suffix" {
+  type = string
+}
+
 resource "statsig_segment" "rule_based_segment" {
-  name        = "Rule Based Segment"
+  name        = "Rule Based Segment ${var.suffix}"
   description = "A short description of this rule based segment"
   type        = "rule_based"
   id_type     = "userID"

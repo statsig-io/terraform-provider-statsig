@@ -34,11 +34,15 @@ func TestAccSettingsRoles(t *testing.T) {
 
 func verifySettingsRolesSetup(t *testing.T, name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "Member", local["default_project_role"])
+		assert.Equal(check, "Member", local["default_project_role"])
 
-		return nil
+		return check.Err()
 	}
 }

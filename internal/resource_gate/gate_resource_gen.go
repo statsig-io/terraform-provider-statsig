@@ -43,7 +43,7 @@ func GateResourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The gate name ID",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(3, 100),
-					stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), ""),
+					stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_\\-.]*$"), ""),
 				},
 			},
 			"id_type": schema.StringAttribute{

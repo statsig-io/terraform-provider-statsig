@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -58,9 +60,24 @@ func NewTransport(_ context.Context, apiKey string, version StatsigProviderVersi
 	}
 }
 
+// Get reads a collection or a singleton. statsig_environments and the four
+// statsig_settings_* resources have no item URL at all, so they pass an empty id
+// on purpose and this is the read they need.
 func (t *Transport) Get(endpoint string, id string, resp interface{}) (*APIResponse, error) {
 	if id == "" {
 		return t.doRequest("GET", endpoint, nil, resp)
+	}
+	return t.doRequest("GET", fmt.Sprintf("%s/%s", endpoint, id), nil, resp)
+}
+
+// GetItem reads one resource. Every other resource reads through this method,
+// where an empty id means the id is missing rather than that the collection was
+// wanted, so it is refused the way Patch and Delete refuse it. Reading the
+// collection instead decodes an array into a single-resource model and reports a
+// JSON error that says nothing about the missing id.
+func (t *Transport) GetItem(endpoint string, id string, resp interface{}) (*APIResponse, error) {
+	if id == "" {
+		return nil, fmt.Errorf("cannot GET %s: resource id is empty", endpoint)
 	}
 	return t.doRequest("GET", fmt.Sprintf("%s/%s", endpoint, id), nil, resp)
 }
@@ -70,14 +87,23 @@ func (t *Transport) Post(endpoint string, body interface{}, resp interface{}) (*
 }
 
 func (t *Transport) Patch(endpoint string, id string, body interface{}, resp interface{}) (*APIResponse, error) {
+	if id == "" {
+		return nil, fmt.Errorf("cannot PATCH %s: resource id is empty", endpoint)
+	}
 	return t.doRequest("PATCH", fmt.Sprintf("%s/%s", endpoint, id), body, resp)
 }
 
 func (t *Transport) Delete(endpoint string, id string, resp interface{}) (*APIResponse, error) {
+	if id == "" {
+		return nil, fmt.Errorf("cannot DELETE %s: resource id is empty", endpoint)
+	}
 	return t.doRequest("DELETE", fmt.Sprintf("%s/%s", endpoint, id), nil, resp)
 }
 
 func (t *Transport) doRequest(method, endpoint string, body interface{}, resp interface{}) (*APIResponse, error) {
+	if err := checkAddressesResource(method, endpoint); err != nil {
+		return nil, err
+	}
 	req, err := t.buildRequest(method, endpoint, body)
 	if err != nil {
 		return nil, err
@@ -103,6 +129,16 @@ func (t *Transport) doRequest(method, endpoint string, body interface{}, resp in
 		StatusCode: r.StatusCode,
 		Response:   response,
 	}, nil
+}
+
+// checkAddressesResource rejects a path with an empty segment. Clients that
+// compose an item URL themselves reach doRequest as a POST, and an empty id
+// leaves the request aimed at the collection.
+func checkAddressesResource(method, endpoint string) error {
+	if slices.Contains(strings.Split(endpoint, "/"), "") {
+		return fmt.Errorf("cannot %s %s: resource id is empty", method, endpoint)
+	}
+	return nil
 }
 
 func (t *Transport) buildRequest(method, endpoint string, body interface{}) (*http.Request, error) {

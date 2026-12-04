@@ -1,6 +1,11 @@
+# suffix keeps names unique per run in the shared Console project.
+variable "suffix" {
+  type = string
+}
+
 resource "statsig_dynamic_config" "my_dynamic_config" {
-  id          = "my_dynamic_config"
-  name        = "my_dynamic_config"
+  id          = "my_dynamic_config_${var.suffix}"
+  name        = "my_dynamic_config_${var.suffix}"
   description = "A short description of what this Dynamic Config is used for."
   is_enabled  = true
   id_type     = "userID"

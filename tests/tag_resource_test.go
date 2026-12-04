@@ -11,13 +11,14 @@ import (
 )
 
 func TestAccTag(t *testing.T) {
+	suffix := uniqueSuffix(t)
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProviders(t, TestOptions{}),
 		Steps: []resource.TestStep{
 			{
 				ConfigFile: config.StaticFile("test_resources/tag.tf"),
 				Check: resource.ComposeTestCheckFunc(
-					verifyTagSetup(t, "statsig_tag.example"),
+					verifyTagSetup(t, "statsig_tag.example", suffix),
 				),
 			},
 			{
@@ -32,15 +33,19 @@ func TestAccTag(t *testing.T) {
 	})
 }
 
-func verifyTagSetup(t *testing.T, name string) resource.TestCheckFunc {
+func verifyTagSetup(t *testing.T, name string, suffix string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "New Tag", local["name"])
-		assert.Equal(t, "A short description of what this tag is used for.", local["description"])
-		assert.Equal(t, "false", local["is_core"])
+		assert.Equal(check, "New Tag "+suffix, local["name"])
+		assert.Equal(check, "A short description of what this tag is used for.", local["description"])
+		assert.Equal(check, "false", local["is_core"])
 
-		return nil
+		return check.Err()
 	}
 }

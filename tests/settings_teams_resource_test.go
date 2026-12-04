@@ -34,11 +34,15 @@ func TestAccSettingsTeams(t *testing.T) {
 
 func verifySettingsTeamsSetup(t *testing.T, name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "false", local["require_teams_on_configs"])
+		assert.Equal(check, "false", local["require_teams_on_configs"])
 
-		return nil
+		return check.Err()
 	}
 }
