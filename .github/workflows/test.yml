@@ -32,6 +32,9 @@ jobs:
           # terraform-exec parses CLI output; the wrapper script corrupts it.
           terraform_wrapper: false
 
+      - name: Run Unit Tests
+        run: go test ./...
+
       - name: Run Acceptance Tests
         run: |
           make testacc

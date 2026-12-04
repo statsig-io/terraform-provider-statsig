@@ -1,3 +1,8 @@
+# suffix keeps names unique per run in the shared Console project.
+variable "suffix" {
+  type = string
+}
+
 variable "test_group_id" {
   type = string
 }
@@ -7,8 +12,8 @@ variable "control_group_id" {
 }
 
 resource "statsig_experiment" "my_experiment" {
-  id                = "my_experiment"
-  name              = "my_experiment"
+  id                = "my_experiment_${var.suffix}"
+  name              = "my_experiment_${var.suffix}"
   description       = "A short description of what we are experimenting on."
   id_type           = "userID"
   allocation        = 100

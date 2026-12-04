@@ -44,6 +44,7 @@ func (r *dynamicConfigResource) Metadata(ctx context.Context, req resource.Metad
 
 func (r *dynamicConfigResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = resource_dynamic_config.DynamicConfigResourceSchema(ctx)
+	useStateForUnknown(resp.Schema, "id")
 }
 
 func (r *dynamicConfigResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -77,7 +78,12 @@ func (r *dynamicConfigResource) Read(ctx context.Context, req resource.ReadReque
 	}
 
 	// Read API call logic
-	resp.Diagnostics.Append(r.client.read(ctx, &data)...)
+	diags := r.client.read(ctx, &data)
+	if isNotFound(diags) {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -117,7 +123,11 @@ func (r *dynamicConfigResource) Delete(ctx context.Context, req resource.DeleteR
 	}
 
 	// Delete API call logic
-	resp.Diagnostics.Append(r.client.delete(ctx, &data)...)
+	diags := r.client.delete(ctx, &data)
+	if isNotFound(diags) {
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}

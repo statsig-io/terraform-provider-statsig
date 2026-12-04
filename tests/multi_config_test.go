@@ -10,15 +10,16 @@ import (
 )
 
 func TestAccMultiConfig(t *testing.T) {
+	suffix := uniqueSuffix(t)
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProviders(t, TestOptions{}),
 		Steps: []resource.TestStep{
 			{
 				ConfigFile: config.StaticFile("test_resources/multi_config.tf"),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("statsig_gate.simple_gate_a", "id", "simple_gate_a"),
-					resource.TestCheckResourceAttr("statsig_gate.simple_gate_b", "id", "simple_gate_b"),
-					resource.TestCheckResourceAttr("statsig_experiment.simple_experiment", "id", "simple_experiment"),
+					resource.TestCheckResourceAttr("statsig_gate.simple_gate_a", "id", "simple_gate_a_"+suffix),
+					resource.TestCheckResourceAttr("statsig_gate.simple_gate_b", "id", "simple_gate_b_"+suffix),
+					resource.TestCheckResourceAttr("statsig_experiment.simple_experiment", "id", "simple_experiment_"+suffix),
 					verifyMultiConfigSetup(t),
 				),
 			},
@@ -26,9 +27,9 @@ func TestAccMultiConfig(t *testing.T) {
 				ConfigFile:         config.StaticFile("test_resources/multi_config.tf"),
 				ExpectNonEmptyPlan: false,
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("statsig_gate.simple_gate_a", "id", "simple_gate_a"),
-					resource.TestCheckResourceAttr("statsig_gate.simple_gate_b", "id", "simple_gate_b"),
-					resource.TestCheckResourceAttr("statsig_experiment.simple_experiment", "id", "simple_experiment"),
+					resource.TestCheckResourceAttr("statsig_gate.simple_gate_a", "id", "simple_gate_a_"+suffix),
+					resource.TestCheckResourceAttr("statsig_gate.simple_gate_b", "id", "simple_gate_b_"+suffix),
+					resource.TestCheckResourceAttr("statsig_experiment.simple_experiment", "id", "simple_experiment_"+suffix),
 					verifyMultiConfigSetup(t),
 				),
 			},
@@ -38,13 +39,19 @@ func TestAccMultiConfig(t *testing.T) {
 
 func verifyMultiConfigSetup(t *testing.T) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		root := s.RootModule()
-		gatesOs := root.Outputs["gates"]
-		experimentsOs := root.Outputs["experiments"]
+		check := &checkRecorder{}
+		gatesOs, err := checkStateOutput(s, "gates")
+		if err != nil {
+			return err
+		}
+		experimentsOs, err := checkStateOutput(s, "experiments")
+		if err != nil {
+			return err
+		}
 
-		assert.Equal(t, 2, len(gatesOs.Value.([]interface{})))
-		assert.Equal(t, 1, len(experimentsOs.Value.([]interface{})))
+		assert.Equal(check, 2, len(gatesOs.Value.([]interface{})))
+		assert.Equal(check, 1, len(experimentsOs.Value.([]interface{})))
 
-		return nil
+		return check.Err()
 	}
 }

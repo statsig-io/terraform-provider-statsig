@@ -1,5 +1,10 @@
+# suffix keeps names unique per run in the shared Console project.
+variable "suffix" {
+  type = string
+}
+
 resource "statsig_metric_source" "query" {
-  name         = "query_metric_source"
+  name         = "query_metric_source_${var.suffix}"
   description  = "A short description of this metric source."
   is_read_only = false
   source_type  = "query"

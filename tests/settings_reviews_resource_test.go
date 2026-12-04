@@ -34,14 +34,18 @@ func TestAccSettingsReviews(t *testing.T) {
 
 func verifySettingsReviewsSetup(t *testing.T, name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "false", local["is_config_review_required"])
-		assert.Equal(t, "true", local["is_metric_review_required"])
-		assert.Equal(t, "true", local["is_metric_review_required_on_verified_only"])
+		assert.Equal(check, "false", local["is_config_review_required"])
+		assert.Equal(check, "true", local["is_metric_review_required"])
+		assert.Equal(check, "true", local["is_metric_review_required_on_verified_only"])
 
-		return nil
+		return check.Err()
 	}
 }
 
@@ -69,15 +73,19 @@ func TestAccSettingsReviewsWHN(t *testing.T) {
 
 func verifySettingsReviewsSetupWHN(t *testing.T, name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "false", local["is_config_review_required"])
-		assert.Equal(t, "true", local["is_metric_review_required"])
-		assert.Equal(t, "true", local["is_metric_review_required_on_verified_only"])
-		assert.Equal(t, "true", local["is_whn_analysis_only_review_required"])
-		assert.Equal(t, "true", local["is_whn_source_review_required"])
+		assert.Equal(check, "false", local["is_config_review_required"])
+		assert.Equal(check, "true", local["is_metric_review_required"])
+		assert.Equal(check, "true", local["is_metric_review_required_on_verified_only"])
+		assert.Equal(check, "true", local["is_whn_analysis_only_review_required"])
+		assert.Equal(check, "true", local["is_whn_source_review_required"])
 
-		return nil
+		return check.Err()
 	}
 }

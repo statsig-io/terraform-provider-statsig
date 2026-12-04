@@ -11,13 +11,14 @@ import (
 )
 
 func TestAccUnitIdType(t *testing.T) {
+	suffix := uniqueSuffix(t)
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProviders(t, TestOptions{}),
 		Steps: []resource.TestStep{
 			{
 				ConfigFile: config.StaticFile("test_resources/unit_id_type.tf"),
 				Check: resource.ComposeTestCheckFunc(
-					verifyUnitIdTypeSetup(t, "statsig_unit_id_type.example"),
+					verifyUnitIdTypeSetup(t, "statsig_unit_id_type.example", suffix),
 				),
 			},
 			{
@@ -32,14 +33,18 @@ func TestAccUnitIdType(t *testing.T) {
 	})
 }
 
-func verifyUnitIdTypeSetup(t *testing.T, name string) resource.TestCheckFunc {
+func verifyUnitIdTypeSetup(t *testing.T, name string, suffix string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "test_unit_id_type", local["name"])
-		assert.Equal(t, "A test unit ID type", local["description"])
+		assert.Equal(check, "test_unit_id_type_"+suffix, local["name"])
+		assert.Equal(check, "A test unit ID type", local["description"])
 
-		return nil
+		return check.Err()
 	}
 }

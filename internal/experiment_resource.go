@@ -49,6 +49,7 @@ func (r *experimentResource) Metadata(ctx context.Context, req resource.Metadata
 
 func (r *experimentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = resource_experiment.ExperimentResourceSchema(ctx)
+	useStateForUnknown(resp.Schema, "id")
 }
 
 func (r *experimentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -82,7 +83,12 @@ func (r *experimentResource) Read(ctx context.Context, req resource.ReadRequest,
 	}
 
 	// Read API call logic
-	resp.Diagnostics.Append(r.client.read(ctx, &data)...)
+	diags := r.client.read(ctx, &data)
+	if isNotFound(diags) {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -122,7 +128,11 @@ func (r *experimentResource) Delete(ctx context.Context, req resource.DeleteRequ
 	}
 
 	// Delete API call logic
-	resp.Diagnostics.Append(r.client.delete(ctx, &data)...)
+	diags := r.client.delete(ctx, &data)
+	if isNotFound(diags) {
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
