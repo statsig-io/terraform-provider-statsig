@@ -1,3 +1,8 @@
+# suffix keeps names unique per run in the shared Console project.
+variable "suffix" {
+  type = string
+}
+
 resource "statsig_metric" "warehouse_native_metric" {
   description    = "A short description of this metric."
   directionality = "increase"
@@ -18,7 +23,7 @@ resource "statsig_metric" "warehouse_native_metric" {
     cuped_attribution_window = 7
     cap                      = 150
   }
-  name       = "Warehouse Native Metric"
+  name       = "Warehouse Native Metric ${var.suffix}"
   tags       = ["test-tag"]
   type       = "user_warehouse"
   unit_types = ["userID"]

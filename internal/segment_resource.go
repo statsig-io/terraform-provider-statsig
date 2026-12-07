@@ -6,6 +6,7 @@ import (
 
 	"github.com/statsig-io/terraform-provider-statsig/internal/resource_segment"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
@@ -44,6 +45,7 @@ func (r *segmentResource) Metadata(ctx context.Context, req resource.MetadataReq
 
 func (r *segmentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = resource_segment.SegmentResourceSchema(ctx)
+	useStateForUnknown(resp.Schema, "id")
 }
 
 func (r *segmentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -77,7 +79,12 @@ func (r *segmentResource) Read(ctx context.Context, req resource.ReadRequest, re
 	}
 
 	// Read API call logic
-	resp.Diagnostics.Append(r.client.read(ctx, &data)...)
+	diags := r.client.read(ctx, &data)
+	if isNotFound(diags) {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -117,8 +124,16 @@ func (r *segmentResource) Delete(ctx context.Context, req resource.DeleteRequest
 	}
 
 	// Delete API call logic
-	resp.Diagnostics.Append(r.client.delete(ctx, &data)...)
+	diags := r.client.delete(ctx, &data)
+	if isNotFound(diags) {
+		return
+	}
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+}
+
+func (r *segmentResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }

@@ -34,14 +34,18 @@ func TestAccSettingsProject(t *testing.T) {
 
 func verifySettingsProjectSetup(t *testing.T, name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "Console API Test", local["name"])
-		assert.Equal(t, "CLOSED", local["visibility"])
-		assert.Equal(t, "user_id", local["default_unit_type"])
+		assert.Equal(check, "Console API Test", local["name"])
+		assert.Equal(check, "CLOSED", local["visibility"])
+		assert.Equal(check, "user_id", local["default_unit_type"])
 
-		return nil
+		return check.Err()
 	}
 }
 
@@ -69,12 +73,16 @@ func TestAccSettingsProjectSparse(t *testing.T) {
 
 func verifySettingsProjectSparseSetup(t *testing.T, name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		rs, _ := s.RootModule().Resources[name]
+		check := &checkRecorder{}
+		rs, err := checkStateResource(s, name)
+		if err != nil {
+			return err
+		}
 		local := rs.Primary.Attributes
 
-		assert.Equal(t, "Console API Test", local["name"])
-		assert.Equal(t, "CLOSED", local["visibility"])
+		assert.Equal(check, "Console API Test", local["name"])
+		assert.Equal(check, "CLOSED", local["visibility"])
 
-		return nil
+		return check.Err()
 	}
 }

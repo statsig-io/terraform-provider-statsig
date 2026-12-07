@@ -57,7 +57,7 @@ func DynamicConfigResourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The dynamic config name ID",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(3, 100),
-					stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), ""),
+					stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_\\-.]*$"), ""),
 				},
 			},
 			"id_type": schema.StringAttribute{
@@ -83,7 +83,7 @@ func DynamicConfigResourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The dynamic config display name",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(3, 100),
-					stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_\\- ]*$"), ""),
+					stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_\\-. ]*$"), ""),
 				},
 			},
 			"rules": schema.ListNestedAttribute{

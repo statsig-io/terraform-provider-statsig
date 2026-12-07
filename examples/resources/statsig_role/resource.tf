@@ -13,6 +13,7 @@ resource "statsig_role" "example" {
     invitation_access                                = false
     create_configs                                   = false
     edit_or_delete_configs                           = false
+    delete_configs                                   = false
     launch_to_production                             = false
     launch_or_disable_configs                        = false
     start_experiments                                = false

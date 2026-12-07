@@ -37777,7 +37777,7 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 3,
-            "pattern": "^[a-zA-Z0-9_\\- ]*$",
+            "pattern": "^[a-zA-Z0-9_\\-. ]*$",
             "description": "The dynamic config display name",
             "example": "my_config"
           },
@@ -37785,7 +37785,7 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 3,
-            "pattern": "^[a-zA-Z0-9_-]*$",
+            "pattern": "^[a-zA-Z0-9_\\-.]*$",
             "description": "The dynamic config name ID"
           },
           "isTemplate": {
@@ -39564,7 +39564,7 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 3,
-            "pattern": "^[a-zA-Z0-9_-]*$",
+            "pattern": "^[a-zA-Z0-9_\\-.]*$",
             "description": "The gate name ID"
           },
           "isTemplate": {

@@ -2,19 +2,23 @@ package resource_keys
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/statsig-io/terraform-provider-statsig/internal/utils"
 )
 
 // API data model for KeysModel (NOTE: see if we can get Terraform to also codegen this from OpenAPI)
+//
+// Every field is raw JSON so the request can leave out an attribute the
+// configuration never mentioned. See utils.APIField.
 type KeysAPIInputModel struct {
-	Description           string   `json:"description"`
-	Environments          []string `json:"environments"`
-	Scopes                []string `json:"scopes"`
-	SecondaryTargetAppIds []string `json:"secondaryTargetAppIDs,omitempty"`
-	TargetAppId           string   `json:"targetAppID,omitempty"`
-	Type                  string   `json:"type"`
+	Description           json.RawMessage `json:"description,omitempty"`
+	Environments          json.RawMessage `json:"environments,omitempty"`
+	Scopes                json.RawMessage `json:"scopes,omitempty"`
+	SecondaryTargetAppIds json.RawMessage `json:"secondaryTargetAppIDs,omitempty"`
+	TargetAppId           json.RawMessage `json:"targetAppID,omitempty"`
+	Type                  json.RawMessage `json:"type,omitempty"`
 }
 
 type KeysAPIOutputModel struct {
@@ -29,13 +33,24 @@ type KeysAPIOutputModel struct {
 
 func KeyToAPIInputModel(ctx context.Context, key *KeysModel) KeysAPIInputModel {
 	return KeysAPIInputModel{
-		Description:           key.Description.ValueString(),
-		Environments:          utils.StringSliceFromListValue(ctx, key.Environments),
-		Scopes:                utils.StringSliceFromListValue(ctx, key.Scopes),
-		SecondaryTargetAppIds: utils.StringSliceFromListValue(ctx, key.SecondaryTargetAppIds),
-		TargetAppId:           key.TargetAppId.ValueString(),
-		Type:                  key.Type.ValueString(),
+		Description:           utils.StringAPIField(key.Description),
+		Environments:          utils.StringSliceAPIField(ctx, key.Environments),
+		Scopes:                utils.StringSliceAPIField(ctx, key.Scopes),
+		SecondaryTargetAppIds: omitEmpty(utils.StringSliceAPIField(ctx, key.SecondaryTargetAppIds)),
+		TargetAppId:           omitEmpty(utils.StringAPIField(key.TargetAppId)),
+		Type:                  utils.StringAPIField(key.Type),
 	}
+}
+
+// The target app fields keep the rule they had before: an empty value is left
+// out rather than sent as a clear. The keys endpoints store an empty
+// targetAppID as an identifier, and target app handling is being reworked on
+// its own.
+func omitEmpty(field json.RawMessage) json.RawMessage {
+	if string(field) == `""` || string(field) == `[]` {
+		return nil
+	}
+	return field
 }
 
 func KeyFromAPIInputModel(ctx context.Context, diags diag.Diagnostics, key *KeysModel, res KeysAPIOutputModel) {
