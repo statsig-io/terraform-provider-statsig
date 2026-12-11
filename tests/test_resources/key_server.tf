@@ -5,5 +5,6 @@ resource "statsig_keys" "server_key" {
 }
 
 output "server_key" {
-  value = statsig_keys.server_key
+  value     = statsig_keys.server_key
+  sensitive = true
 }

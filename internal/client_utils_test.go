@@ -17,7 +17,8 @@ import (
 // Without it the empty response decodes into a zero-value model and every
 // attribute is written back to state as null.
 func TestRunWithDiagnosticsSurfacesClientErrors(t *testing.T) {
-	statuses := []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound}
+	statuses := []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound,
+		http.StatusInternalServerError, http.StatusServiceUnavailable}
 
 	for _, status := range statuses {
 		t.Run(http.StatusText(status), func(t *testing.T) {
@@ -44,9 +45,11 @@ func TestRunWithDiagnosticsSurfacesClientErrors(t *testing.T) {
 // must not carry that mark.
 func TestRunWithDiagnosticsMarksOnlyNotFound(t *testing.T) {
 	cases := map[int]bool{
-		http.StatusNotFound:   true,
-		http.StatusBadRequest: false,
-		http.StatusForbidden:  false,
+		http.StatusNotFound:            true,
+		http.StatusBadRequest:          false,
+		http.StatusForbidden:           false,
+		http.StatusInternalServerError: false,
+		http.StatusServiceUnavailable:  false,
 	}
 
 	for status, notFound := range cases {
