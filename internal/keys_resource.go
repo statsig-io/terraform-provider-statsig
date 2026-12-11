@@ -50,6 +50,7 @@ func (r *keysResource) Metadata(ctx context.Context, req resource.MetadataReques
 func (r *keysResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = resource_keys.KeysResourceSchema(ctx)
 	useStateForUnknown(resp.Schema, "key")
+	sensitive(resp.Schema, "key")
 }
 
 func (r *keysResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

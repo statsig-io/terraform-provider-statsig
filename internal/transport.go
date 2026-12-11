@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -106,22 +108,25 @@ func (t *Transport) doRequest(method, endpoint string, body interface{}, resp in
 	}
 	req, err := t.buildRequest(method, endpoint, body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed %s request to %s: %w", method, redactEndpoint(endpoint), unwrapURLError(err))
 	}
 	r, err := t.client.Do(req)
 	if err != nil {
-		return nil, err
-	}
-	if r.StatusCode < 200 || r.StatusCode >= 500 || (r.StatusCode >= 300 && r.StatusCode < 400) {
-		return nil, fmt.Errorf("failed %s request to %s with status code %d", method, req.URL, r.StatusCode)
+		return nil, fmt.Errorf("failed %s request to %s: %w", method, redactEndpoint(endpoint), unwrapURLError(err))
 	}
 	defer r.Body.Close()
+	if r.StatusCode < 200 || (r.StatusCode >= 300 && r.StatusCode < 400) {
+		return nil, fmt.Errorf("failed %s request to %s with status code %d", method, redactEndpoint(endpoint), r.StatusCode)
+	}
 
 	var response Response
 	response.Data = resp
 	err = json.NewDecoder(r.Body).Decode(&response)
 
 	if err != nil {
+		if r.StatusCode >= 400 {
+			return nil, fmt.Errorf("failed %s request to %s with status code %d: unreadable response body: %w", method, redactEndpoint(endpoint), r.StatusCode, err)
+		}
 		return nil, err
 	}
 
@@ -136,9 +141,27 @@ func (t *Transport) doRequest(method, endpoint string, body interface{}, resp in
 // leaves the request aimed at the collection.
 func checkAddressesResource(method, endpoint string) error {
 	if slices.Contains(strings.Split(endpoint, "/"), "") {
-		return fmt.Errorf("cannot %s %s: resource id is empty", method, endpoint)
+		return fmt.Errorf("cannot %s %s: resource id is empty", method, redactEndpoint(endpoint))
 	}
 	return nil
+}
+
+// redactEndpoint hides the id in a keys URL, because a statsig_keys key is its
+// own id and is a secret. Other endpoints carry no secret.
+func redactEndpoint(endpoint string) string {
+	if strings.HasPrefix(endpoint, "keys/") {
+		return "keys/<redacted>"
+	}
+	return endpoint
+}
+
+// unwrapURLError drops the URL that *url.Error embeds, for the same reason.
+func unwrapURLError(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue.Err
+	}
+	return err
 }
 
 func (t *Transport) buildRequest(method, endpoint string, body interface{}) (*http.Request, error) {

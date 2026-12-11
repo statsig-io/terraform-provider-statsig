@@ -58,7 +58,7 @@ resource "statsig_keys" "console_key" {
 ### Optional
 
 - `environments` (List of String)
-- `key` (String)
+- `key` (String, Sensitive)
 - `scopes` (List of String)
 - `secondary_target_app_ids` (List of String)
 - `target_app_id` (String)

@@ -17,3 +17,11 @@ func useStateForUnknown(s schema.Schema, name string) {
 	attribute.PlanModifiers = append(attribute.PlanModifiers, stringplanmodifier.UseStateForUnknown())
 	s.Attributes[name] = attribute
 }
+
+// sensitive hides a secret string attribute in plan and apply output. It is
+// applied here for the same reason as useStateForUnknown.
+func sensitive(s schema.Schema, name string) {
+	attribute := s.Attributes[name].(schema.StringAttribute)
+	attribute.Sensitive = true
+	s.Attributes[name] = attribute
+}

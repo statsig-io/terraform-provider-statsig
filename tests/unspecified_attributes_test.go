@@ -152,6 +152,28 @@ func TestAccUnrelatedEditKeepsConsoleSetValues(t *testing.T) {
 			},
 		})
 	})
+
+	t.Run("a key edit does not resend the target apps", func(t *testing.T) {
+		api := startFakeConsoleAPI(t)
+
+		resource.Test(t, resource.TestCase{
+			ProtoV6ProviderFactories: testAccLocalProviders(),
+			Steps: []resource.TestStep{
+				{Config: keysWithoutScopesConfig("first")},
+				{
+					PreConfig: func() {
+						api.setRecordField("keys", fakeGeneratedKey, "primaryTargetApp", "My Edge App")
+						api.setRecordField("keys", fakeGeneratedKey, "secondaryTargetApps", []interface{}{"My Other App"})
+					},
+					Config: keysWithoutScopesConfig("second"),
+				},
+			},
+		})
+
+		body := lastRequestBody(t, api, "PATCH /console/v1/keys/"+fakeGeneratedKey)
+		assert.NotContains(t, body, "targetAppID")
+		assert.NotContains(t, body, "secondaryTargetAppIDs")
+	})
 }
 
 // The rule reaches nested attributes too, so the update request has to leave

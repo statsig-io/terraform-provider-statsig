@@ -184,3 +184,68 @@ func TestTransportGetItemRefusesEmptyId(t *testing.T) {
 
 	assert.Equal(t, []string{"GET /console/v1/gates/a_gate"}, seen.requestLog())
 }
+
+// The key is the URL id, so an error must not echo it.
+func TestTransportErrorsDoNotLeakTheId(t *testing.T) {
+	calls := map[string]func(*Transport) error{
+		"get": func(tr *Transport) error {
+			_, err := tr.GetItem("keys", "secret-x", &map[string]interface{}{})
+			return err
+		},
+		"patch": func(tr *Transport) error {
+			_, err := tr.Patch("keys", "secret-x", map[string]interface{}{}, &map[string]interface{}{})
+			return err
+		},
+		"delete": func(tr *Transport) error {
+			_, err := tr.Delete("keys", "secret-x", &map[string]interface{}{})
+			return err
+		},
+	}
+
+	for name, call := range calls {
+		t.Run(name+" connection failure", func(t *testing.T) {
+			transport, _ := newTestTransport(t, func(http.ResponseWriter, *http.Request) {})
+			transport.api = "http://127.0.0.1:1/console/v1"
+			err := call(transport)
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), "secret-x")
+		})
+
+		t.Run(name+" invalid host", func(t *testing.T) {
+			transport, _ := newTestTransport(t, func(http.ResponseWriter, *http.Request) {})
+			transport.api = "http://bad host/console/v1"
+			err := call(transport)
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), "secret-x")
+		})
+
+		t.Run(name+" unreadable error body", func(t *testing.T) {
+			transport, _ := newTestTransport(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusBadGateway)
+				_, _ = w.Write([]byte("<html>bad gateway</html>"))
+			})
+			err := call(transport)
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), "secret-x")
+			assert.Contains(t, err.Error(), "502")
+		})
+	}
+}
+
+func TestRedactEndpointOnlyHidesKeys(t *testing.T) {
+	assert.Equal(t, "keys/<redacted>", redactEndpoint("keys/secret-x"))
+	assert.Equal(t, "settings/project", redactEndpoint("settings/project"))
+	assert.Equal(t, "segments/seg1/conditional", redactEndpoint("segments/seg1/conditional"))
+}
+
+// A 5xx decodes like a 4xx, so the caller can report the API's message.
+func TestTransportDecodesServerErrors(t *testing.T) {
+	transport, _ := newTestTransport(t, func(w http.ResponseWriter, _ *http.Request) {
+		writeConsoleResponse(w, http.StatusServiceUnavailable, map[string]interface{}{"message": "try later"})
+	})
+	var data map[string]interface{}
+	res, err := transport.GetItem("keys", "secret-x", &data)
+	require.NoError(t, err)
+	assert.Equal(t, "try later", res.Message)
+	assert.Equal(t, http.StatusServiceUnavailable, res.StatusCode)
+}
