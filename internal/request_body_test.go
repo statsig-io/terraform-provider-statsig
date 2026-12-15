@@ -238,6 +238,16 @@ func TestRequestBodyOmitsUnspecifiedNestedAttributes(t *testing.T) {
 			"an empty rule id renames the rule the Console API matches on")
 	})
 
+	t.Run("a public gate condition omits the operator", func(t *testing.T) {
+		body := requestBody(t, resource_gate.ConditionToAPIInputModel(ctx, &resource_gate.ConditionsValue{
+			ConditionsType: types.StringValue("public"),
+			Operator:       types.StringNull(),
+		}))
+
+		assert.JSONEq(t, `"public"`, string(body["type"]))
+		assert.NotContains(t, body, "operator", "the Console API rejects an empty operator")
+	})
+
 	t.Run("warehouse native leaves out the columns the config omits", func(t *testing.T) {
 		body := requestBody(t, resource_metric.MetricToAPIInputModel(ctx, &resource_metric.MetricModel{
 			WarehouseNative: warehouseNative(t, ctx, map[string]attr.Value{
